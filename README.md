@@ -5,7 +5,7 @@ it sets `SelectedItem` to null. The binding writes that null to the view model, 
 
 Setting the handler does this since 10.0.100. On 10.0.90, an empty `ObservableCollection` that is filled later keeps the value.
 
-This repository is the repro for a dotnet/maui bug report.
+Issue: https://github.com/dotnet/maui/issues/42472
 
 ## Run it
 
