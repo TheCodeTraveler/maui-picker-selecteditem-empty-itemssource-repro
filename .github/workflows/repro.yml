@@ -1,0 +1,66 @@
+name: Repro
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+
+jobs:
+  repro:
+    name: '.NET MAUI 11.0.20'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Run every case
+        run: |
+          set -o pipefail
+          dotnet run -c Release | tee output.txt
+
+      - name: 'Bug check: the empty lists lose the saved value'
+        run: |
+          grep -qxF '[LOST] Empty ObservableCollection, filled later' output.txt
+          grep -qxF '[LOST] Empty list, replaced later' output.txt
+
+      - name: 'Control check: a full list and a null ItemsSource keep it'
+        if: ${{ !cancelled() }}
+        run: |
+          grep -qxF '[KEPT] Full list from the start' output.txt
+          grep -qxF '[KEPT] ItemsSource null until loaded' output.txt
+
+  regression:
+    name: 'Regression from 10.0.90 to 10.0.100'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Run every case on both versions
+        run: |
+          set -o pipefail
+          dotnet run -c Release -p:MauiVersion=10.0.90 | tee 10.0.90.txt
+          dotnet run -c Release -p:MauiVersion=10.0.100 | tee 10.0.100.txt
+
+      - name: 'Bug check: the empty ObservableCollection loses the value only on 10.0.100'
+        run: |
+          grep -qxF '[KEPT] Empty ObservableCollection, filled later' 10.0.90.txt
+          grep -qxF '[LOST] Empty ObservableCollection, filled later' 10.0.100.txt
+
+      - name: 'Control check: a full list keeps it on both'
+        if: ${{ !cancelled() }}
+        run: |
+          grep -qxF '[KEPT] Full list from the start' 10.0.90.txt
+          grep -qxF '[KEPT] Full list from the start' 10.0.100.txt
