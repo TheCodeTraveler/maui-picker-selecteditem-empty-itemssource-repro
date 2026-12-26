@@ -26,10 +26,12 @@ jobs:
           set -o pipefail
           dotnet run -c Release | tee output.txt
 
-      - name: 'Bug check: the empty lists lose the saved value'
+      - name: 'Bug check: the empty lists lose the saved value when the handler is set'
         run: |
-          grep -qxF '[LOST] Empty ObservableCollection, filled later' output.txt
-          grep -qxF '[LOST] Empty list, replaced later' output.txt
+          grep -q '^Microsoft.Maui.Controls 11\.0\.20+' output.txt
+          for lost in 'Empty ObservableCollection, filled later' 'Empty list, replaced later'; do
+            grep -xF -A 3 "[LOST] $lost" output.txt | grep -qxF '  handler set: view model Kyoto -> null'
+          done
 
       - name: 'Control check: a full list and a null ItemsSource keep it'
         if: ${{ !cancelled() }}
@@ -56,6 +58,8 @@ jobs:
 
       - name: 'Bug check: the empty ObservableCollection loses the value only on 10.0.100'
         run: |
+          grep -q '^Microsoft.Maui.Controls 10\.0\.90+' 10.0.90.txt
+          grep -q '^Microsoft.Maui.Controls 10\.0\.100+' 10.0.100.txt
           grep -qxF '[KEPT] Empty ObservableCollection, filled later' 10.0.90.txt
           grep -qxF '[LOST] Empty ObservableCollection, filled later' 10.0.100.txt
 

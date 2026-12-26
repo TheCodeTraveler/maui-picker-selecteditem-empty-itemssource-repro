@@ -27,6 +27,8 @@ static void Run(string caseName, IList<string>? citiesAtStart, Action<TripViewMo
 	picker.SetBinding(Picker.SelectedItemProperty, static (TripViewModel trip) => trip.City, BindingMode.TwoWay);
 	picker.BindingContext = trip;
 
+	var cityBeforeHandler = trip.City;
+
 	// A running app creates the handler when it shows the page
 	picker.Handler = new PickerHandlerWithoutNativeView();
 	var cityAfterHandler = trip.City;
@@ -39,7 +41,7 @@ static void Run(string caseName, IList<string>? citiesAtStart, Action<TripViewMo
 		[{result}] {caseName}
 		  expected: view model Kyoto, Picker Kyoto
 		  observed: view model {trip.City ?? "null"}, Picker {picker.SelectedItem ?? "null"}
-		  view model right after the handler was set: {cityAfterHandler ?? "null"}
+		  handler set: view model {cityBeforeHandler ?? "null"} -> {cityAfterHandler ?? "null"}
 		""");
 }
 
